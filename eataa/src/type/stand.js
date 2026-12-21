@@ -45,6 +45,14 @@ export class Stand {
     this.level = 1; // multiplier on the resting height, used when a neighbour gives or takes room
     this.origin = 0;
     this.letters = [];
+    this.share = 1; // of the height asked for in the page, on screens too short for all of it
+    this.layout();
+  }
+
+  scale(share) {
+    if (share === this.share) return this.layout();
+    this.share = share;
+    this.width = 0;
     this.layout();
   }
 
@@ -63,6 +71,8 @@ export class Stand {
       this.tall = (d.high * width) / cap;
       this.max = small ? this.tall : (d.highMax * width) / cap;
     }
+    this.tall = Math.max(1, this.tall * this.share);
+    this.max = Math.max(1, this.max * this.share);
     this.svg.replaceChildren();
     this.letters = [];
     let y = 0;
@@ -95,6 +105,7 @@ export class Stand {
     if (this.still) {
       for (const l of this.letters) l.h = Math.max(1, l.tall * level);
       this.draw();
+      this.onstep?.(this);
     } else if (this.up) run(this);
   }
 

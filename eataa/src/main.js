@@ -1,4 +1,4 @@
-import { composer, copyText } from './contact/composer.js';
+import { composer, confirm, copyText } from './contact/composer.js';
 import { Hero } from './hero/hero.js';
 import { lean } from './lean.js';
 import { Services } from './services.js';
@@ -46,18 +46,30 @@ composer();
 
 // The still pictures of the scenes are only downloaded by visitors who will see them.
 const pictures = [...document.querySelectorAll('.service-slot img, .foot-slot img')];
-if (with3d) for (const picture of pictures) {
-  picture.dataset.src = picture.getAttribute('src');
-  picture.removeAttribute('src');
+if (with3d) for (const picture of pictures) for (const name of ['srcset', 'src']) {
+  if (!picture.hasAttribute(name)) continue; // the one-file version has no srcset
+  picture.dataset[name] = picture.getAttribute(name);
+  picture.removeAttribute(name);
 }
 
+let flat = !with3d;
 function without3d() {
+  if (flat) return;
+  flat = true;
+  graphics?.dispose(); // a lost canvas would sit on top of the pictures as a white box
   graphics = null;
-  for (const picture of pictures) if (picture.dataset.src) picture.src = picture.dataset.src;
+  for (const picture of pictures) for (const name of ['srcset', 'src']) if (picture.dataset[name]) picture.setAttribute(name, picture.dataset[name]);
   hero.detach();
   document.querySelectorAll('.has-canvas').forEach((host) => host.classList.remove('has-canvas'));
+
+  // The services take a different amount of room now, so keep the reader where they were.
+  const service = services.current;
+  const section = [...document.querySelectorAll('main > section, .foot')].find((s) => s.getBoundingClientRect().bottom > innerHeight / 2);
+  const before = section.getBoundingClientRect().top;
   services.pinnable = false;
   services.layout();
+  if (service >= 0) services.articles[service].scrollIntoView({ behavior: 'instant' });
+  else scrollBy({ top: section.getBoundingClientRect().top - before, behavior: 'instant' });
   wake();
 }
 
@@ -106,9 +118,35 @@ addEventListener('resize', () => {
   relayout();
 });
 document.fonts?.ready.then(relayout);
+
+// Larger text, wider spacing or a longer button can change how much room the words need.
+const heights = new Map();
+const words = new ResizeObserver((entries) => {
+  let changed = false;
+  for (const { target } of entries) {
+    const height = target.offsetHeight;
+    if (heights.has(target) && Math.abs(heights.get(target) - height) > 1) changed = true;
+    heights.set(target, height);
+  }
+  if (changed) requestAnimationFrame(relayout);
+});
+document.querySelectorAll('.hero-copy, .service-text').forEach((block) => words.observe(block));
+
+// Goes to a part of the page. A pinned service is only in full view some way into its own stretch.
+function goTo(target) {
+  const service = services.articles.indexOf(target);
+  if (service >= 0 && services.pinned) scrollTo({ top: services.settled(service), behavior: 'instant' });
+  else target.scrollIntoView({ behavior: 'instant' });
+}
+
+// An address with a # opens at that place, unless the visitor has already moved on by the time everything is in.
+let moved = false;
+for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => { moved = true; }, { passive: true, once: true });
 addEventListener('load', () => {
   relayout();
-  if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+  const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  const restored = performance.getEntriesByType('navigation')[0]?.type !== 'navigate';
+  if (target && !moved && !restored) goTo(target);
 });
 
 // Links within the page go straight there instead of dragging the visitor through everything between.
@@ -120,7 +158,7 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   setMenu(false);
   const go = () => {
-    target.scrollIntoView({ behavior: 'instant' });
+    goTo(target);
     if (!target.matches('input, button, a')) target.tabIndex = -1;
     target.focus({ preventScroll: true });
   };
@@ -147,23 +185,38 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('pointerdown', (e) => !e.target.closest('.bar') && setMenu(false));
 
-// The bar takes on colour whenever the page behind it is white.
 const bar = document.querySelector('.bar');
-const whites = [...document.querySelectorAll('.about, .services-intro, .lean, .foot')];
-const behind = new IntersectionObserver((entries) => {
-  for (const entry of entries) entry.target.white = entry.isIntersecting;
-  bar.classList.toggle('on-white', whites.some((section) => section.white));
-}, { rootMargin: '-46px 0px -100% 0px' });
-whites.forEach((section) => behind.observe(section));
+bar.addEventListener('focusout', (e) => { if (e.relatedTarget && !bar.contains(e.relatedTarget)) setMenu(false); });
 
-// Copy buttons
+// The bars at the top and bottom take on colour whenever the page behind them is white.
+const whites = [...document.querySelectorAll('.about, .services-intro, .lean, .foot')];
+for (const [element, rootMargin] of [[bar, '-46px 0px -100% 0px'], [document.querySelector('.thumb'), '-100% 0px -74px 0px']]) {
+  const white = new Set();
+  const behind = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) white[isIntersecting ? 'add' : 'delete'](target);
+    element.classList.toggle('on-white', white.size > 0);
+  }, { rootMargin });
+  whites.forEach((section) => behind.observe(section));
+}
+
+// Copying the address and saving the contact card
+const told = document.querySelector('.contact-copied');
+const tell = (text) => {
+  told.textContent = text;
+  told.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+};
 for (const button of document.querySelectorAll('[data-copy]')) {
   button.addEventListener('click', async () => {
     const ok = await copyText(button.dataset.copy);
-    document.querySelector('.contact-copied').textContent = ok ? button.dataset.copied : `We could not copy it for you. Our email address is ${button.dataset.copy}.`;
+    if (ok) confirm(button, 'Email address copied');
+    tell(ok ? button.dataset.copied : `We could not copy it for you. Our email address is ${button.dataset.copy}.`);
   });
 }
+document.querySelector('[data-card]').addEventListener('click', () => {
+  tell('Look for the file eataa.vcf in your downloads and open it to add us to your contacts.');
+});
 
 hero.scroll();
 services.scroll();
 wake();
+window.eataaReady = true;

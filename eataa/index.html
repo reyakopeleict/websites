@@ -46,7 +46,12 @@
 }
 </script>
 <link rel="stylesheet" href="./src/styles.css">
-<script>document.documentElement.className = 'js'</script>
+<script>
+// The page works without JavaScript. If the main script never arrives, go back to that version.
+document.documentElement.className = 'js'
+addEventListener('error', function (e) { if (e.target.tagName === 'SCRIPT') document.documentElement.classList.remove('js') }, true)
+addEventListener('load', function () { setTimeout(function () { if (!window.eataaReady) document.documentElement.classList.remove('js') }, 4000) })
+</script>
 <script type="module" src="./src/main.js"></script>
 </head>
 <body>
@@ -64,7 +69,7 @@
     <a href="#offices">Offices</a>
     <a href="#contact">Contact</a>
   </nav>
-  <a class="button bar-call" href="tel:+27723490320">Call 072 349 0320</a>
+  <a class="button bar-call" href="tel:+27723490320">Call<span>&nbsp;072 349 0320</span></a>
 </header>
 
 <main id="main">
@@ -76,7 +81,11 @@
       <div class="hero-canvas"></div>
       <div class="hero-copy">
         <h1 id="hero-title" class="sr">Your business, with the weight off</h1>
-        <p class="hero-line">Accounting, administration, HR and marketing all sit on your business. Hand them to us.</p>
+        <div class="hero-lines">
+          <p class="hero-line">Accounting, administration, HR and marketing all sit on your business. Hand them to us.</p>
+          <p class="hero-line hero-line-light" aria-hidden="true">Your business, with the weight off.</p>
+        </div>
+        <p class="hero-where">For businesses of all sizes, from offices in Mahikeng and Roodepoort.</p>
         <p class="hero-actions">
           <a class="button" href="tel:+27723490320">Call 072 349 0320</a>
           <a class="button button-light" href="#write" data-write>Write to us</a>
@@ -87,11 +96,12 @@
         <button type="button" class="slab" data-slab="0" aria-pressed="false" aria-label="Hand over accounting"><span class="slab-name">Accounting</span><span class="slab-parts">Books, tax and audits</span></button>
         <button type="button" class="slab" data-slab="1" aria-pressed="false" aria-label="Hand over administration"><span class="slab-name">Administration</span><span class="slab-parts">Diary, office and records</span></button>
         <button type="button" class="slab slab-orchid" data-slab="2" aria-pressed="false" aria-label="Hand over human resources"><span class="slab-name">Human resources</span><span class="slab-parts">Hiring, advice and training</span></button>
-        <button type="button" class="slab slab-orchid" data-slab="3" aria-pressed="false" aria-label="Hand over marketing"><span class="slab-name">Marketing</span><span class="slab-parts">Online, branding and results</span></button>
+        <button type="button" class="slab slab-orchid" data-slab="3" aria-pressed="false" aria-label="Hand over marketing"><span class="slab-name">Marketing</span><span class="slab-parts">Online, branding and analytics</span></button>
       </div>
       <div class="hero-foot">
-        <p class="hero-status" role="status">Tap what you want to hand over.</p>
+        <p class="hero-status">Tap what you want to hand over.</p>
         <button type="button" class="text-button hero-reset" hidden>Put them back</button>
+        <p class="hero-where">For businesses of all sizes, from offices in Mahikeng and Roodepoort.</p>
       </div>
     </div>
   </section>
@@ -140,32 +150,32 @@
     </div></div>
 
     <div class="services-intro">
-      <div class="service-slot" aria-hidden="true"><img src="./stills/scatter.webp" width="1200" height="1000" alt="" loading="lazy"></div>
+      <div class="service-slot" aria-hidden="true"><img src="./stills/scatter.webp" srcset="./stills/scatter-sm.webp 780w, ./stills/scatter.webp 1200w" sizes="100vw" width="1200" height="1000" alt="" loading="lazy"></div>
       <div class="services-intro-text">
         <h2 id="services-title" class="stand" data-lines="WHAT WE CARRY|FOR YOU" data-tall="2.5">What we carry for you</h2>
-        <p>Four services, with three parts to each. Add any of them to your enquiry as you read.</p>
+        <p>Four services, with three parts to each. <span class="needs-js">Add any of them to your enquiry as you read.</span></p>
       </div>
     </div>
 
     <article class="service service-accounting" id="accounting">
       <div class="service-pin">
-        <div class="service-slot" aria-hidden="true"><img src="./stills/accounting.webp" width="1200" height="1000" alt="" loading="lazy"></div>
+        <div class="service-slot" aria-hidden="true"><img src="./stills/accounting.webp" srcset="./stills/accounting-sm.webp 780w, ./stills/accounting.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
         <div class="service-text">
           <h3><span class="service-name">Accounting</span> <span class="stand" data-lines="BOOKS THAT|BALANCE" data-tall="2.1">Books that balance</span></h3>
           <p class="service-lede">We keep your records straight, plan your tax and examine your accounts. You see clearly where your business stands.</p>
           <dl>
             <div><dt>Bookkeeping and financial reporting</dt><dd>We keep your financial records accurate and up to date, so you can decide with the facts in front of you.</dd></div>
             <div><dt>Tax planning and compliance</dt><dd>We plan your tax ahead of time and help you follow the tax rules that apply to you.</dd></div>
-            <div><dt>Auditing and assurance</dt><dd>We examine your finances in detail, so you can see how the business is performing and show it openly.</dd></div>
+            <div><dt>Auditing and assurance</dt><dd>We examine your finances in detail, so you and others can see clearly how the business is performing.</dd></div>
           </dl>
-          <button type="button" class="button add" data-add="accounting" aria-pressed="false">Add accounting to my enquiry</button>
+          <button type="button" class="button add" data-add="accounting">Add accounting to my enquiry</button>
         </div>
       </div>
     </article>
 
     <article class="service service-administration" id="administration">
       <div class="service-pin">
-        <div class="service-slot" aria-hidden="true"><img src="./stills/administration.webp" width="1200" height="1000" alt="" loading="lazy"></div>
+        <div class="service-slot" aria-hidden="true"><img src="./stills/administration.webp" srcset="./stills/administration-sm.webp 780w, ./stills/administration.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
         <div class="service-text">
           <h3><span class="service-name">Administration</span> <span class="stand" data-lines="EVERYTHING|IN ITS PLACE" data-tall="2.1">Everything in its place</span></h3>
           <p class="service-lede">We take on the office work that fills up your day. Your diary, your documents and your office run in good order.</p>
@@ -174,14 +184,14 @@
             <div><dt>Office management</dt><dd>We look at how your office runs and improve it, so everyday work takes fewer steps.</dd></div>
             <div><dt>Records management</dt><dd>We put your important business documents in order and keep them secure.</dd></div>
           </dl>
-          <button type="button" class="button add" data-add="administration" aria-pressed="false">Add administration to my enquiry</button>
+          <button type="button" class="button add" data-add="administration">Add administration to my enquiry</button>
         </div>
       </div>
     </article>
 
     <article class="service service-people" id="human-resources">
       <div class="service-pin">
-        <div class="service-slot" aria-hidden="true"><img src="./stills/human-resources.webp" width="1200" height="1000" alt="" loading="lazy"></div>
+        <div class="service-slot" aria-hidden="true"><img src="./stills/human-resources.webp" srcset="./stills/human-resources-sm.webp 780w, ./stills/human-resources.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
         <div class="service-text">
           <h3><span class="service-name">Human resources</span> <span class="stand" data-lines="GOOD PEOPLE|WELL TRAINED" data-tall="2.1">Good people, well trained</span></h3>
           <p class="service-lede">We help you find the right people, manage them properly and build their skills.</p>
@@ -190,23 +200,23 @@
             <div><dt>HR consulting</dt><dd>We advise you on staff policies, workplace relationships, managing performance and following the rules.</dd></div>
             <div><dt>Training and development</dt><dd>We put together training programmes for your staff, built around the skills your business needs.</dd></div>
           </dl>
-          <button type="button" class="button add" data-add="human-resources" aria-pressed="false">Add human resources to my enquiry</button>
+          <button type="button" class="button add" data-add="human-resources">Add human resources to my enquiry</button>
         </div>
       </div>
     </article>
 
     <article class="service service-marketing" id="marketing">
       <div class="service-pin">
-        <div class="service-slot" aria-hidden="true"><img src="./stills/marketing.webp" width="1200" height="1000" alt="" loading="lazy"></div>
+        <div class="service-slot" aria-hidden="true"><img src="./stills/marketing.webp" srcset="./stills/marketing-sm.webp 780w, ./stills/marketing.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
         <div class="service-text">
           <h3><span class="service-name">Marketing</span> <span class="stand" data-lines="A NAME|PEOPLE NOTICE" data-tall="2.1">A name people notice</span></h3>
-          <p class="service-lede">We help you look professional and get noticed. Then we show you which of your marketing is working.</p>
+          <p class="service-lede">We help you look professional and get noticed. Then we show you which parts of your marketing are working.</p>
           <dl>
             <div><dt>Digital marketing</dt><dd>We help people find you through online search, social media and useful articles and posts.</dd></div>
             <div><dt>Branding and design</dt><dd>We design how your business looks, from its visual identity to the marketing material you hand out.</dd></div>
             <div><dt>Marketing analytics</dt><dd>We measure how your campaigns are doing, so you can get the most back from what you spend.</dd></div>
           </dl>
-          <button type="button" class="button add" data-add="marketing" aria-pressed="false">Add marketing to my enquiry</button>
+          <button type="button" class="button add" data-add="marketing">Add marketing to my enquiry</button>
         </div>
       </div>
     </article>
@@ -214,7 +224,7 @@
 
   <section class="lean" id="how-we-work" aria-labelledby="lean-title">
     <div class="lean-stage">
-      <button type="button" class="lean-slab" aria-label="Lean on the slab"><span class="lean-prompt">Press and hold to lean on it</span></button>
+      <button type="button" class="lean-slab"><span class="lean-prompt">Press and hold to lean on it</span></button>
       <h2 id="lean-title" class="stand" data-lines="YOU CAN LEAN ON US" data-lines-phone="YOU CAN|LEAN ON US" data-tall="3.4" data-tall-phone="2.6">You can lean on us</h2>
     </div>
     <p class="lean-intro">Five things you can expect from us, whatever you hand over.</p>
@@ -283,7 +293,7 @@
       <a class="contact-line" href="mailto:info@eataa.co.za">info@eataa.co.za</a>
       <p class="contact-tools">
         <button type="button" class="text-button" data-copy="info@eataa.co.za" data-copied="Email address copied.">Copy the email address</button>
-        <a class="text-button" href="./eataa.vcf" download="eataa.vcf">Save our details to your phone</a>
+        <a class="text-button" href="./eataa.vcf" download="eataa.vcf" data-card>Save our contact card</a>
       </p>
       <p class="contact-copied" role="status"></p>
     </div>
@@ -291,8 +301,8 @@
     <form class="write" id="write" novalidate aria-labelledby="write-title">
       <div class="write-head">
         <h2 id="write-title">What would you like to hand over?</h2>
-        <p>Fill in the gaps and we will write the email for you. It opens in your own email app, addressed to info@eataa.co.za, for you to check and send.</p>
-        <noscript><p>The form needs JavaScript to write your email. You can still call us on 072 349 0320 or email info@eataa.co.za.</p></noscript>
+        <p class="needs-js">Fill in the form and we will write the email for you. It opens in your own email app, addressed to info@eataa.co.za, for you to check and send.</p>
+        <p class="write-plain">Call us on <a href="tel:+27723490320">072 349 0320</a> or email <a href="mailto:info@eataa.co.za">info@eataa.co.za</a>, and tell us which services you need help with.</p>
       </div>
       <p class="write-summary" role="alert" hidden></p>
       <fieldset class="write-services" aria-describedby="services-help services-error">
@@ -343,7 +353,7 @@
 </main>
 
 <footer class="foot">
-  <div class="foot-slot" aria-hidden="true"><img src="./stills/mark.webp" width="1200" height="1000" alt="" loading="lazy"></div>
+  <div class="foot-slot" aria-hidden="true"><img src="./stills/mark.webp" srcset="./stills/mark-sm.webp 780w, ./stills/mark.webp 1200w" sizes="100vw" width="1200" height="1000" alt="" loading="lazy"></div>
   <div class="foot-text">
     <p class="foot-tagline">Unlocking Opportunities, Driving Growth</p>
     <div class="foot-columns">

@@ -142,8 +142,9 @@ function broadcast() {
 }
 
 // Everyone back into the logo: each arm of the mark woven from its own shape.
+export const WOVEN = 1.8; // arm thickness of the woven mark
 function mosaic() {
-  const T = 1.8; // arm thickness of the woven mark
+  const T = WOVEN;
   const k = Math.SQRT1_2;
   const s = 0.262;
   const out = [];
@@ -168,6 +169,9 @@ function mosaic() {
   return out;
 }
 
+// The same places, with the pieces gone: the solid logo has taken over.
+const sealed = () => mosaic().map((piece) => ({ ...piece, s: new Vector3(0.0001, 0.0001, 0.0001) }));
+
 export const FORMATIONS = {
   scatter: scatter(),
   ...books(),
@@ -175,4 +179,5 @@ export const FORMATIONS = {
   crowd: crowd(),
   broadcast: broadcast(),
   mosaic: mosaic(),
+  sealed: sealed(),
 };

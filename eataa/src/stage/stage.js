@@ -3,8 +3,9 @@ import {
   MeshPhysicalMaterial, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, Scene, ShaderChunk, ShadowMaterial, SphereGeometry,
   Vector2, Vector3,
 } from 'three';
-import { chevronGeometry } from './chevron.js';
-import { COUNT, FORMATIONS } from './formations.js';
+import { armAt } from '../hero/model.js';
+import { barGeometry, chevronGeometry } from './chevron.js';
+import { COUNT, FORMATIONS, WOVEN } from './formations.js';
 
 const { clamp, lerp } = MathUtils;
 const FOV = 24;
@@ -26,12 +27,13 @@ export function softenShadows(samples) {
  */
 export const SHOTS = [
   { name: 'scatter', formation: 'scatter', tilt: 0.1, turn: 0, fit: [21, 12], target: [0, 0, 0], loose: 1, ground: '#c9cfe6', shadow: '#1c2c70', depth: 0.2 },
-  { name: 'uneven', formation: 'uneven', tilt: 1.2, turn: 0.42, fit: [13.2, 9.4], target: [0, 0, 2.9], loose: 0, ground: '#DCE4F8', shadow: '#1c2c70', depth: 0.42 },
-  { name: 'level', formation: 'level', tilt: 1.16, turn: 0.5, fit: [13.2, 9.4], target: [0, 0, 2.3], loose: 0, ground: '#DCE4F8', shadow: '#1c2c70', depth: 0.42 },
-  { name: 'files', formation: 'files', tilt: 0.86, turn: -0.42, fit: [14.6, 10.6], target: [0, 0, 0], loose: 0, ground: '#374C83', shadow: '#0b1436', depth: 0.55 },
+  { name: 'uneven', formation: 'uneven', tilt: 1.2, turn: 0.42, fit: [13.2, 9.4], full: [13.2, 11], target: [0, 0, 2.9], loose: 0, ground: '#DCE4F8', shadow: '#1c2c70', depth: 0.42 },
+  { name: 'level', formation: 'level', tilt: 1.16, turn: 0.5, fit: [13.2, 9.4], full: [13.2, 11], target: [0, 0, 2.3], loose: 0, ground: '#DCE4F8', shadow: '#1c2c70', depth: 0.42 },
+  { name: 'files', formation: 'files', tilt: 0.86, turn: -0.42, fit: [14.6, 10.6], full: [17.6, 12], target: [0, 0, 0], loose: 0, ground: '#374C83', shadow: '#0b1436', depth: 0.55 },
   { name: 'crowd', formation: 'crowd', tilt: 1.06, turn: 0, fit: [15, 5.6], full: [20.4, 10], target: [0, 1.2, 0.3], loose: 0, ground: '#EE6BC9', shadow: '#7c1060', depth: 0.5 },
   { name: 'broadcast', formation: 'broadcast', tilt: 0.66, turn: 0.3, fit: [15.4, 11], full: [17.4, 13.6], target: [0, 0, 0], loose: 0, ground: '#FBDDF3', shadow: '#8a2a75', depth: 0.38 },
   { name: 'mosaic', formation: 'mosaic', tilt: 0, turn: 0, fit: [9.6, 9.4], target: [0, 0, 0], loose: 0, ground: '#dfe3f3', shadow: '#1c2c70', depth: 0.36 },
+  { name: 'mark', formation: 'sealed', tilt: 0, turn: 0, fit: [9.6, 9.4], target: [0, 0, 0], loose: 0, ground: '#dfe3f3', shadow: '#1c2c70', depth: 0.36 },
 ];
 
 export class Stage {
@@ -84,6 +86,7 @@ export class Stage {
     this.world.add(floor);
 
     this.buildInstances();
+    this.buildMark();
     this.raycaster = new Raycaster();
     this.plane = new Plane(new Vector3(0, 0, 1), 0);
     this.hit = new Vector3(99, 99, 0);
@@ -109,6 +112,61 @@ export class Stage {
     }
     const rand = (i) => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
     this.seeds = Array.from({ length: COUNT }, (_, i) => ({ delay: rand(i), lift: rand(i + 500), spin: rand(i + 900) - 0.5 }));
+  }
+
+  // The solid logo that the woven one closes into at the very end.
+  buildMark() {
+    const { high } = this;
+    const paint = { navy: this.material('#374C83', { clearcoat: 0.12, specularIntensity: 0.4 }), orchid: this.material('#EE6BC9', { clearcoat: 0.12, specularIntensity: 0.4 }) };
+    this.mark = new Group();
+    const add = (geometry, colour) => {
+      const mesh = new Mesh(geometry, paint[colour]);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      this.mark.add(mesh);
+      return mesh;
+    };
+    this.bar = barGeometry({ depth: 1, bevel: 0.1, segments: high ? 14 : 8, bevelSegments: high ? 10 : 6 });
+    this.barX = Float32Array.from(this.bar.attributes.position.array);
+    this.arms = [0, 1, 2, 3].map((i) => add(this.bar, i < 2 ? 'navy' : 'orchid'));
+    const small = chevronGeometry({ depth: 1.2, bevel: 0.44, segments: 12, bevelSegments: 7, arm: 2.72, radius: 0.49 });
+    this.tips = ['navy', 'orchid'].map((colour) => add(small, colour));
+    this.tips[1].rotation.z = Math.PI;
+    this.world.add(this.mark);
+  }
+
+  // t 0 is the woven logo, 1 the solid one. The arms grow out from the corner they share.
+  drawMark(t) {
+    this.mark.visible = t > 0.001;
+    if (!this.mark.visible) return;
+    const T = WOVEN;
+    const thick = 0.8;
+    const grown = smooth(clamp(t / 0.7, 0, 1));
+    const born = smooth(clamp(t / 0.16, 0, 1));
+    const length = 1 + 1.684 * grown;
+    const { position } = this.bar.attributes;
+    for (let v = 0; v < this.barX.length; v += 3) position.array[v] = this.barX[v] + Math.sign(this.barX[v]) * (length / 2 - 1);
+    position.needsUpdate = true;
+    this.arms.forEach((mesh, i) => {
+      const arm = armAt(i, length);
+      mesh.position.set(arm.x * T, -arm.y * T, 0.44 + arm.z * 0.83);
+      mesh.rotation.z = -arm.angle;
+      mesh.scale.set(T * born, T * born, thick * born);
+    });
+    const k = clamp((t - 0.72) / 0.28, 0, 1);
+    const pop = k * (1 + Math.sin(k * Math.PI) * 0.35) * 0.344 * T;
+    this.tips.forEach((mesh, i) => {
+      mesh.position.set((i ? 1 : -1) * 1.615 * T, (i ? 0.293 : -0.236) * T, i ? 1.3 : 0.47);
+      mesh.scale.setScalar(Math.max(pop, 0.0001));
+    });
+  }
+
+  // Draws the scene as it stands at `p` without disturbing what it was doing.
+  pose(p) {
+    const { p: now, targetP } = this;
+    this.p = this.targetP = p;
+    this.frame(0);
+    Object.assign(this, { p: now, targetP });
   }
 
   resize(width, height) {
@@ -150,6 +208,14 @@ export class Stage {
     this.floorMaterial.color.lerpColors(this.shadows[i], this.shadows[i + 1], e);
     this.floorMaterial.opacity = mix('depth');
 
+    // the loose pieces cast shadows further out than anything that follows
+    const reach = lerp(15.5, 11, clamp(p, 0, 1));
+    if (this.reach !== reach) {
+      this.reach = reach;
+      Object.assign(this.key.shadow.camera, { left: -reach, right: reach });
+      this.key.shadow.camera.updateProjectionMatrix();
+    }
+
     // camera
     const tilt = mix('tilt') - this.pointerSmooth.y * 0.05;
     const from = this.region(i);
@@ -176,6 +242,7 @@ export class Stage {
     }
 
     this.updateItems(i, t);
+    this.drawMark(clamp(p - (last - 1), 0, 1));
     this.renderer.render(this.scene, this.camera);
     return this.p !== this.targetP || this.energy > 0.02 || this.pointerSmooth.distanceTo(this.pointer) > 0.002;
   }
@@ -197,12 +264,14 @@ export class Stage {
     const wave = (name) => (SHOTS[i].name === name ? 1 - t : SHOTS[i + 1].name === name ? t : 0);
     const sea = wave('broadcast');
     const people = wave('crowd');
+    const sealing = SHOTS[i + 1].name === 'mark';
     for (let n = 0; n < COUNT; n++) {
       const a = A[n];
       const b = B[n];
       const seed = this.seeds[n];
-      const u = smooth(clamp((t - seed.delay * 0.42) / 0.58, 0, 1));
-      const arc = Math.sin(u * Math.PI);
+      // woven pieces wait inside the solid arms until those have covered them
+      const u = smooth(sealing ? clamp((t - 0.62) / 0.26, 0, 1) : clamp((t - seed.delay * 0.42) / 0.58, 0, 1));
+      const arc = sealing ? 0 : Math.sin(u * Math.PI);
       P.lerpVectors(a.p, b.p, u);
       P.z += arc * (1.2 + seed.lift * 3.2);
       Q.slerpQuaternions(a.q, b.q, u);

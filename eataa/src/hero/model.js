@@ -25,19 +25,21 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 // Where each arm sits in the finished mark, relative to its centre (y down), in arm thicknesses.
-const DOCKS = [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([out, down], i) => {
+// A shorter arm still starts at the corner it shares with its partner.
+export function armAt(i, length = ARM) {
+  const [out, down] = [[-1, -1], [-1, 1], [1, -1], [1, 1]][i];
   const navy = i < 2;
-  const apexX = navy ? APEX.x : -APEX.x;
-  const apexY = navy ? APEX.y : -APEX.y;
   const u = [out * K, down * K];
   const w = [out * K, -down * K];
   return {
-    x: apexX + (u[0] * ARM) / 2 + w[0] / 2,
-    y: apexY + (u[1] * ARM) / 2 + w[1] / 2,
+    x: (navy ? APEX.x : -APEX.x) + (u[0] * length) / 2 + w[0] / 2,
+    y: (navy ? APEX.y : -APEX.y) + (u[1] * length) / 2 + w[1] / 2,
     angle: (out * down * Math.PI) / 4,
     z: navy ? 0 : 1,
+    length,
   };
-});
+}
+const DOCKS = [0, 1, 2, 3].map((i) => armAt(i));
 
 export class HeroModel {
   constructor({ still = false, skipIntro = false } = {}) {
@@ -140,6 +142,17 @@ export class HeroModel {
     this.moving = true;
   }
 
+  // The enquiry changed somewhere else on the page, so the pile follows it.
+  follow(index, chosen) {
+    const s = this.slabs[index];
+    if (s.hand === chosen) return;
+    this.finishIntro();
+    s.hand = chosen;
+    s.kept = false;
+    if (!chosen) s.scroll = index < (this.scrolled ?? 0);
+    this.moving = true;
+  }
+
   reset() {
     for (const s of this.slabs) Object.assign(s, { hand: false, scroll: false, kept: true });
     this.origin = 0.5;
@@ -153,7 +166,7 @@ export class HeroModel {
     if (count > 0) this.finishIntro();
     this.slabs.forEach((s, i) => {
       const lifted = i < count;
-      if (count > (this.scrolled ?? 0) && i === count - 1) s.kept = false;
+      if (i >= (this.scrolled ?? 0) && i < count) s.kept = false; // scrolling has just passed it
       if (!s.hand && !s.kept) s.scroll = lifted;
       if (!lifted) s.kept = false;
     });
@@ -212,6 +225,12 @@ export class HeroModel {
     // slabs: falling in, resting, leaving
     for (const s of this.slabs) {
       const target = s.hand || s.scroll ? 1 : 0;
+      if (s.from && !target) {
+        // the way back starts from where the slab is, not from where it was let go
+        const share = 1 - s.t * 2;
+        if (share > 0) s.back = { dx: s.from.dx * share, dy: s.from.dy * share, k: 1 };
+        s.from = null;
+      }
       if (this.still) {
         s.t = target;
         s.rest = target;
@@ -274,7 +293,8 @@ export class HeroModel {
     this.thud *= Math.exp(-dt * 9);
 
     // letters follow the space they are given, rippling out from where the hand was
-    const total = this.letterTarget() + nudge * slab * 0.32;
+    const hop = nudge * Math.min(slab * 0.54, this.g.air ?? 20); // never as far as the buttons above
+    const total = this.letterTarget() + hop * 0.6;
     this.history.push([this.time, total]);
     while (this.history.length > 2 && this.history[1][0] < this.time - 0.4) this.history.shift();
     for (const l of this.letters) {
@@ -323,16 +343,15 @@ export class HeroModel {
       const move = smooth(t) + Math.max(0, t - 1);
       const turn = smooth((t - 0.18) / 0.72) + Math.max(0, t - 1) * 1.4;
       const from = s.from || { dx: 0, dy: 0 };
-      if (t === 0) s.from = null;
       const px = centre + (pull ? pull.dx : 0) + from.dx * (1 - clamp(t * 2));
-      const py = restY + (pull ? pull.dy : 0) + from.dy * (1 - clamp(t * 2)) - (i === 0 ? nudge * slab * 0.22 : 0);
+      const py = restY + (pull ? pull.dy : 0) + from.dy * (1 - clamp(t * 2)) - (i === 0 ? hop * 0.4 : 0);
       const arc = Math.sin(clamp(t) * Math.PI);
       const shake = s.jolt * Math.sin(this.time * 46) * T * 0.05;
       s.x = lerp(px, this.g.mark.x + dock.x * T + shake, move);
       s.y = lerp(py, this.g.mark.y + dock.y * T, move) - arc * (this.g.phone ? 18 : 40);
       s.h = lerp(slab, T, smooth(t * 1.25));
       s.w = lerp(width, ARM * T, smooth(t * 1.5)) ;
-      s.angle = dock.angle * turn + (pull ? clamp(pull.dx / width, -0.4, 0.4) * 0.28 : 0) + (i === 0 ? nudge * 0.004 : 0);
+      s.angle = dock.angle * turn + (pull ? clamp(pull.dx / width, -0.4, 0.4) * 0.28 : 0) + (i === 0 ? nudge * 0.005 : 0);
       s.z = dock.z;
       s.docked = t > 0.9;
       s.flying = t > 0.02 && t < 0.98;

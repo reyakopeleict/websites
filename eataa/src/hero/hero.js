@@ -1,10 +1,12 @@
-import { chosen, list, NAMES } from '../enquiry.js';
+import { chosen, list, NAMES, ORDER } from '../enquiry.js';
 import { HeroModel } from './model.js';
 import { SvgView } from './view-svg.js';
 
 const phone = matchMedia('(max-width: 899px)');
+const low = matchMedia('(max-height: 500px)'); // a phone on its side, or a page zoomed far in
 const mouse = matchMedia('(hover: hover) and (pointer: fine)');
-const count = ['none', 'One', 'Two', 'Three', 'Four'];
+const count = ['None', 'One', 'Two', 'Three', 'Four'];
+const upper = (text) => text[0].toUpperCase() + text.slice(1);
 
 // Connects the hero's model to the page: buttons, dragging, scrolling, words and whichever view is drawing it.
 export class Hero {
@@ -19,7 +21,10 @@ export class Hero {
     this.foot = $('.hero-foot');
     this.status = $('.hero-status');
     this.resetButton = $('.hero-reset');
-    this.write = $('.hero-actions [data-write]');
+    this.writes = [...document.querySelectorAll('[data-write]')];
+    this.thumb = $('.thumb');
+    this.bar = $('.bar');
+    this.announce = $('#announce');
     this.buttons = [...document.querySelectorAll('.slab')];
     this.wake = wake;
     this.still = still;
@@ -37,8 +42,15 @@ export class Hero {
     this.eased = { x: 0, y: 0 };
     this.drawDock();
     this.layout();
-    this.words();
     this.listen();
+    // Services chosen or dropped further down the page move the pile up here too.
+    chosen.subscribe((state, change) => {
+      if (change.from !== 'hand') {
+        this.model.slabs.forEach((s, i) => this.model.follow(i, !!state[s.id]));
+        this.wake();
+      }
+      this.words();
+    });
   }
 
   // The empty place where the slabs will land.
@@ -57,27 +69,30 @@ export class Hero {
     const height = this.pin.clientHeight;
     const edge = this.copy.offsetLeft;
     const copyEnd = this.copy.offsetTop + this.copy.offsetHeight;
-    const bottom = this.foot.offsetTop - (phone.matches ? 4 : 8);
-    const bar = phone.matches ? 64 : 78;
+    const upright = phone.matches && height > width; // two lines of letters; everything wider gets one
+    const bottom = this.foot.offsetTop - (upright ? 4 : 8);
+    const bar = this.bar.offsetTop + this.bar.offsetHeight;
     let top;
     let mark;
-    if (phone.matches) {
+    if (upright) {
       const size = Math.min(26, Math.max(13, (height - 420) * 0.055));
       top = copyEnd + size * 4.25 + 26;
       mark = { size, x: edge + size * 2.1, y: copyEnd + 12 + size * 2.1 };
     } else {
-      top = copyEnd + 26;
-      const size = Math.min((top - bar - 30) / 4.15, 62);
+      top = copyEnd + (low.matches ? 16 : 30);
+      const size = Math.min((top - bar - (low.matches ? 14 : 30)) / 4.15, 62);
       mark = { size, x: width - edge - size * 2.1, y: (bar + top) / 2 };
     }
-    this.model.layout({ width, height, left: edge, right: width - edge, top, bottom, phone: phone.matches, mark });
+    this.model.layout({ width, height, left: edge, right: width - edge, top, bottom, phone: upright, mark, air: Math.min(20, top - copyEnd - 10) });
     this.pin.style.setProperty('--slab', `${this.model.slab}px`);
     this.pin.classList.toggle('is-tight', this.model.slab < 58);
+    this.pin.classList.toggle('is-small', mark.size < 20); // docked arms too thin to aim at with a finger
     Object.assign(this.dock.style, { width: `${mark.size * 5.2}px`, height: `${mark.size * 5.2}px`, transform: `translate(${mark.x - mark.size * 2.6}px, ${mark.y - mark.size * 2.6}px)` });
     this.tagline.style.top = `${mark.y}px`;
-    if (phone.matches) Object.assign(this.tagline.style, { left: `${mark.x + mark.size * 2.5}px`, right: 'auto', textAlign: 'left' });
+    if (upright) Object.assign(this.tagline.style, { left: `${mark.x + mark.size * 2.5}px`, right: 'auto', textAlign: 'left' });
     else Object.assign(this.tagline.style, { left: 'auto', right: `${width - mark.x + mark.size * 2.7}px`, textAlign: 'right' });
-    this.travel = Math.max(1, this.section.offsetHeight - height);
+    const travel = this.section.offsetHeight - height;
+    this.travel = travel > 40 ? travel : Infinity; // nothing to scroll through, nothing to lift
     this.fresh = true;
   }
 
@@ -97,27 +112,40 @@ export class Hero {
     const slab = this.model.slabs[index];
     chosen.set(slab.id, slab.hand, 'hand');
     this.words();
+    this.announce.textContent = slab.hand ? this.handed() : `${upper(NAMES[slab.id])} put back.`;
     this.wake();
+  }
+
+  // "Accounting and marketing handed over. Two left." Scrolling may have lifted the rest already.
+  handed() {
+    const { slabs } = this.model;
+    const byHand = slabs.filter((s) => s.hand).map((s) => NAMES[s.id]);
+    const left = slabs.filter((s) => !s.hand && !s.scroll).length;
+    if (byHand.length === 4) return 'All four handed over.';
+    const rest = left === 4 - byHand.length ? ` ${count[left]} left${byHand.length === 1 ? ', if you need them' : ''}.` : '';
+    return `${upper(list(byHand))} handed over.${rest}`;
   }
 
   words() {
     const { slabs } = this.model;
-    const byHand = slabs.filter((s) => s.hand).map((s) => NAMES[s.id]);
-    const byScroll = slabs.filter((s) => s.scroll && !s.hand).length;
-    const left = 4 - byHand.length;
+    const byHand = slabs.filter((s) => s.hand);
+    const n = byHand.length;
     let text;
-    if (byHand.length === 4) text = 'All four handed over.';
-    else if (byHand.length && phone.matches) {
-      const what = byHand.length === 1 ? byHand[0] : count[byHand.length];
-      text = `${what[0].toUpperCase()}${what.slice(1)} handed over.${byHand.length > 1 ? ` ${count[left]} left.` : ''}`;
-    } else if (byHand.length) {
-      const names = list(byHand);
-      text = `${names[0].toUpperCase()}${names.slice(1)} handed over. ${count[left]} left${byHand.length === 1 ? ', if you need them' : ''}.`;
-    } else if (byScroll) text = 'These are the four things we do.';
-    else text = `${!mouse.matches ? 'Tap' : this.still ? 'Click' : 'Click or drag'} what you want to hand over.`;
+    if (n === 4) text = 'All four handed over.';
+    else if (n && phone.matches) text = `${n === 1 ? 'Added' : `${count[n]} added`} to your enquiry.`;
+    else if (n) text = this.handed();
+    else if (this.model.away === 4) text = 'All four are ours to carry.';
+    else if (this.model.away) text = 'These are the four things we do.';
+    else if (this.still) text = 'Choose what you want to hand over. We will add it to your enquiry.';
+    else text = `${mouse.matches ? 'Click or drag' : 'Tap'} what you want to hand over.`;
     if (this.status.textContent !== text) this.status.textContent = text;
-    this.resetButton.hidden = !byHand.length;
-    this.write.textContent = byHand.length === 0 ? 'Write to us' : byHand.length === 1 ? `Write to us about ${byHand[0]}` : byHand.length === 4 ? 'Write to us about all four' : 'Write to us about these';
+    this.resetButton.hidden = !n;
+    for (const link of this.writes) {
+      const short = link.closest('.thumb') ? { administration: 'admin', 'human-resources': 'HR' } : {};
+      const about = n === 1 ? short[byHand[0].id] || NAMES[byHand[0].id] : n === 4 ? 'all four' : 'these';
+      link.textContent = n ? `Write to us about ${about}` : 'Write to us';
+    }
+    this.thumb.classList.toggle('has-choice', n > 0);
     this.buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(slabs[i].hand)));
   }
 
@@ -147,7 +175,10 @@ export class Hero {
         if (dragged && start) {
           const s = this.model.slabs[i];
           if (e.type === 'pointercancel') s.drag && Object.assign(s.drag, { dx: 0, dy: 0 });
-          if (this.model.release(i)) chosen.set(s.id, true, 'hand');
+          if (this.model.release(i)) {
+            chosen.set(s.id, true, 'hand');
+            this.announce.textContent = this.handed();
+          }
           this.words();
           this.wake();
         }
@@ -166,9 +197,10 @@ export class Hero {
       });
     });
     this.resetButton.addEventListener('click', () => {
-      for (const s of this.model.slabs) if (s.hand) chosen.set(s.id, false, 'hand');
       this.model.reset();
+      for (const id of ORDER) chosen.set(id, false, 'hand');
       this.words();
+      this.announce.textContent = 'All put back.';
       this.buttons[0].focus({ preventScroll: true });
       this.wake();
     });
@@ -194,6 +226,7 @@ export class Hero {
   frame(dt, graphics) {
     if (!this.visible) return false;
     const { model, eased, pointer } = this;
+    if (this.gl && graphics.watch(dt)) this.fresh = true; // may also give up on 3D, so `gl` is read again below
     const changed = model.moving; // read before the step, which may settle everything at once
     model.step(!this.gl && performance.now() < this.opensBy ? 0 : dt);
     const k = 1 - Math.exp(-dt * 5);
@@ -205,7 +238,6 @@ export class Hero {
       if (this.gl) {
         this.gl.pointer.set(eased.x, eased.y);
         this.gl.draw(model);
-        graphics.watch(dt);
         document.documentElement.classList.add('gl');
       } else this.svg.draw(model);
       this.place();
@@ -223,6 +255,6 @@ export class Hero {
       button.style.transform = `translate(${s.x - s.w / 2}px, ${s.y - s.h / 2}px) rotate(${s.angle}rad)`;
       button.classList.toggle('is-away', s.t > 0.04);
     });
-    this.tagline.classList.toggle('is-on', this.model.complete);
+    this.pin.classList.toggle('is-light', this.model.complete);
   }
 }
