@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Still images of the 3D scenes</title>
+<!-- Open through the dev server; scripts/stills.mjs drives it and writes public/stills. -->
+<body style="margin:0"><div id="host" style="width:1200px;height:1000px;position:relative"></div>
+<script type="module">
+import { Graphics } from '/src/gfx.js';
+import { framed } from '/src/services.js';
+const host = document.querySelector('#host');
+const graphics = new Graphics({ high: true });
+graphics.density = 1;
+graphics.mount(host);
+const { stage } = graphics;
+stage.region = framed(1200, 1000);
+stage.full = true;
+window.still = (shot) => {
+  stage.p = stage.targetP = shot;
+  stage.time = 1.4;
+  stage.frame(0.0001);
+  return graphics.canvas.toDataURL('image/png');
+};
+window.ready = true;
+</script>
