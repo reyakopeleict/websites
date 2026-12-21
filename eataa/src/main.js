@@ -207,7 +207,7 @@ const menuButton = document.querySelector('.bar-menu');
 const menu = document.querySelector('.bar-nav');
 function setMenu(open) {
   menu.classList.toggle('is-open', open);
-  document.querySelector('.bar').classList.toggle('is-open', open);
+  bar.classList.toggle('is-open', open);
   menuButton.setAttribute('aria-expanded', String(open));
   menuButton.textContent = open ? 'Close' : 'Menu';
 }
@@ -219,9 +219,10 @@ document.addEventListener('keydown', (e) => {
     menuButton.focus();
   }
 });
-document.addEventListener('pointerdown', (e) => !e.target.closest('.bar') && setMenu(false));
 
+// While the menu is open the bar's veil takes every tap outside it, so that none reaches the page underneath.
 const bar = document.querySelector('.bar');
+bar.addEventListener('click', (e) => e.target === bar && setMenu(false));
 bar.addEventListener('focusout', (e) => { if (e.relatedTarget && !bar.contains(e.relatedTarget)) setMenu(false); });
 
 // The bars at the top and bottom take on colour whenever the page behind them is white.

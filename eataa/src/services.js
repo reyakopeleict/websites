@@ -4,6 +4,9 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
 const WIPE = 0.5; // share of a screen it takes for one colour to push out the last
 const SETTLE = 0.9; // share of a screen each service then rests
 
+// Where the scene is when it has gathered for the opening words and for each service. Accounting has two shapes.
+const GATHERED = [[0, 0], [1, 2], [3, 3], [4, 4], [5, 5]];
+
 // Ways to fit a service on one screen, roomiest first. `tall` scales the height of the headings;
 // `rows` puts the words in a band across the top with the scene below.
 const FITS = [
@@ -36,6 +39,8 @@ export class Services {
     this.about = document.querySelector('.about');
     this.white = document.querySelector('.services-white');
     this.intro = document.querySelector('.services-intro-text');
+    this.shown = [1, 0, 0, 0, 0]; // how much of the opening words and of each service the scroll position shows
+    this.ready = [1, 1, 1, 1, 1]; // and how much of that the scene allows, once there is one
     this.grounds = [...document.querySelectorAll('.ground')];
     this.articles = [...document.querySelectorAll('.service')];
     this.pins = this.articles.map((a) => a.querySelector('.service-pin'));
@@ -66,6 +71,7 @@ export class Services {
   // Index of the service on screen, or -1.
   get current() {
     if (!this.visible) return -1;
+    if (this.pinned && scrollY > this.end - this.vh / 2) return -1; // the next section has most of the screen
     if (this.pinned) return this.tops.filter((top) => scrollY - top > WIPE * this.vh * 0.5).length - 1;
     return this.articles.findIndex((a) => {
       const box = a.getBoundingClientRect();
@@ -194,11 +200,16 @@ export class Services {
     this.passed = this.tops.map((top) => clamp((scrollY - top) / (WIPE * this.vh)));
     this.passed.forEach((t, i) => this.wipe(i, t));
     // The words leave before the edge reaches them and arrive once the scene has gathered.
-    [this.intro, ...this.texts].forEach((text, i) => {
+    this.shown = this.shown.map((_, i) => {
       const arrived = i ? clamp((this.passed[i - 1] - 0.68) / 0.2) : 1;
       const left = i < 4 ? clamp(this.passed[i] / 0.18) : 0;
-      text.style.opacity = arrived * (1 - left);
+      return arrived * (1 - left);
     });
+    this.showWords();
+  }
+
+  showWords() {
+    [this.intro, ...this.texts].forEach((text, i) => { text.style.opacity = this.shown[i] * this.ready[i]; });
   }
 
   frame(dt, graphics) {
@@ -230,7 +241,13 @@ export class Services {
     graphics.watch(dt);
     const moved = graphics.mount(host);
     if (moved) stage.stir();
-    return stage.frame(dt) || moved;
+    const busy = stage.frame(dt);
+    if (host === this.host) {
+      // The scene runs a little behind a fast scroll, and the words wait until nothing flies across them.
+      this.ready = GATHERED.map(([from, to]) => 1 - clamp((Math.max(from - stage.p, stage.p - to) - 0.12) / 0.2));
+      this.showWords();
+    }
+    return busy || moved;
   }
 
   // Without pinning: the live scene is in whichever slot shows most, and the others hold a picture of it.

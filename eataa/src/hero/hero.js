@@ -157,11 +157,13 @@ export class Hero {
       button.addEventListener('pointerdown', (e) => {
         if (e.button || start) return; // one finger at a time
         dragged = false;
+        const s = this.model.slabs[i];
+        if (this.still || s.hand || s.scroll) return; // nothing to drag: an ordinary button
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
         button.setPointerCapture(e.pointerId); // so that letting go outside the slab is noticed too
       });
       button.addEventListener('pointermove', (e) => {
-        if (!start || start.id !== e.pointerId || this.still) return;
+        if (!start || start.id !== e.pointerId) return;
         const s = this.model.slabs[i];
         if (!dragged && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 7 && !s.hand && !s.scroll) {
           dragged = true;

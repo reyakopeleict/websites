@@ -547,6 +547,7 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
   }
   .bar-nav.is-open { visibility: visible; }
   .bar.is-open { background: var(--white); box-shadow: 0 0 0 200vmax rgb(217 225 255 / 0.95); } /* the page steps back while the menu is open */
+  .bar.is-open::before { content: ''; position: fixed; z-index: -1; inset: 0; } /* and takes no taps */
   .bar-nav a { padding: 11px 0; font-size: 1.5rem; font-weight: 640; }
 
   .thumb {
@@ -694,14 +695,15 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
 /* On paper: the words and the still page, nothing that moves or needs pressing */
 @media print {
   :is(.skip, .bar, .thumb, .service-slot, .foot-slot, .hero-canvas, .hero-svg, .hero-dock, .hero-foot, .hero-tagline, .hero-line-light, .hero-actions, .services-track, .add, .lean-slab, .write, .contact-tools) { display: none !important; }
-  .hero, .hero-pin, .service, .services-intro { height: auto; min-height: 0; }
+  .hero, .still .hero, .hero-pin, .service, .services-intro { height: auto; min-height: 0; }
   .hero-pin { position: static; padding: 32px var(--edge); }
   .hero-copy { position: static; width: auto; }
   .hero h1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 3rem; line-height: 1; margin-bottom: 0.4em; }
   .hero-slabs { display: grid; gap: 6px; margin-top: 24px; }
-  .slab { position: static; width: auto !important; transform: none !important; background: var(--navy); }
-  .slab-orchid { background: var(--orchid); }
-  .slab span, .service-text, .services-intro-text { opacity: 1 !important; translate: none !important; }
+  .slab { position: static; width: auto !important; height: auto !important; transform: none !important; padding-block: 10px; border: 1.5px solid; }
+  /* most printers leave the backgrounds out, so no words may depend on one */
+  .slab, .slab-orchid, .person-navy, .person-navy .person-text { background: none; color: var(--ink); }
+  .hero-line, .slab span, .service-text, .services-intro-text { opacity: 1 !important; translate: none !important; }
   .pinned .services-intro { height: auto; padding: 40px var(--edge); }
   .pinned .services-intro-text { position: static; height: auto; }
   .lean { margin-top: 0 !important; padding-top: var(--step) !important; clip-path: none !important; }
