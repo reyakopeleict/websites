@@ -93,13 +93,14 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
       </div>
       <p class="hero-tagline" aria-hidden="true">Unlocking Opportunities, Driving Growth</p>
       <div class="hero-slabs" role="group" aria-label="Services you can hand over">
-        <button type="button" class="slab" data-slab="0" aria-pressed="false" aria-label="Hand over accounting"><span class="slab-name">Accounting</span><span class="slab-parts">Books, tax and audits</span></button>
-        <button type="button" class="slab" data-slab="1" aria-pressed="false" aria-label="Hand over administration"><span class="slab-name">Administration</span><span class="slab-parts">Diary, office and records</span></button>
-        <button type="button" class="slab slab-orchid" data-slab="2" aria-pressed="false" aria-label="Hand over human resources"><span class="slab-name">Human resources</span><span class="slab-parts">Hiring, advice and training</span></button>
-        <button type="button" class="slab slab-orchid" data-slab="3" aria-pressed="false" aria-label="Hand over marketing"><span class="slab-name">Marketing</span><span class="slab-parts">Online, branding and analytics</span></button>
+        <button type="button" class="slab" data-slab="0" aria-pressed="false" disabled><span class="sr">Hand over </span><span class="slab-name">Accounting</span><span class="slab-parts">Books, tax and audits</span></button>
+        <button type="button" class="slab" data-slab="1" aria-pressed="false" disabled><span class="sr">Hand over </span><span class="slab-name">Administration</span><span class="slab-parts">Diary, office and records</span></button>
+        <button type="button" class="slab slab-orchid" data-slab="2" aria-pressed="false" disabled><span class="sr">Hand over </span><span class="slab-name">Human resources</span><span class="slab-parts">Hiring, advice and training</span></button>
+        <button type="button" class="slab slab-orchid" data-slab="3" aria-pressed="false" disabled><span class="sr">Hand over </span><span class="slab-name">Marketing</span><span class="slab-parts">Online, branding and analytics</span></button>
       </div>
       <div class="hero-foot">
         <p class="hero-status">Tap what you want to hand over.</p>
+        <a class="text-button hero-write" href="#write" data-write>Write to us</a>
         <button type="button" class="text-button hero-reset" hidden>Put them back</button>
         <p class="hero-where">For businesses of all sizes, from offices in Mahikeng and Roodepoort.</p>
       </div>
@@ -114,7 +115,7 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
     </div>
     <div class="about-more">
       <figure class="arms">
-        <svg viewBox="-2.3 -2.25 4.6 4.5" role="img" aria-label="The EATAA logo. Its four arms are labelled accounting, administration, human resources and marketing.">
+        <svg viewBox="-2.06 -2.25 4.36 4.5" role="img" aria-label="The EATAA logo. Its four arms are labelled accounting, administration, human resources and marketing.">
           <g aria-hidden="true">
             <path d="M-1.885 -.29L-1.345 .236L-1.885 .766" fill="none" stroke="#374C83" stroke-width=".344" stroke-linecap="round" stroke-linejoin="round"/>
             <rect x="-1.924" y="-0.828" width="2.684" height="1" rx=".433" fill="#374C83" transform="rotate(45 -0.582 -0.328)"/>
@@ -141,6 +142,7 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
   </section>
 
   <section class="services" id="services" aria-labelledby="services-title">
+    <div class="services-white" aria-hidden="true"></div>
     <div class="services-track" aria-hidden="true"><div class="services-stage">
       <div class="ground"></div>
       <div class="ground"></div>
@@ -150,7 +152,7 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
     </div></div>
 
     <div class="services-intro">
-      <div class="service-slot" aria-hidden="true"><img src="./stills/scatter.webp" srcset="./stills/scatter-sm.webp 780w, ./stills/scatter.webp 1200w" sizes="100vw" width="1200" height="1000" alt="" loading="lazy"></div>
+      <div class="service-slot" aria-hidden="true"><img src="./stills/scatter.webp" srcset="./stills/scatter-sm.webp 780w, ./stills/scatter.webp 1200w" sizes="(min-width: 900px) 100vw, (min-resolution: 2.1dppx) 60vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
       <div class="services-intro-text">
         <h2 id="services-title" class="stand" data-lines="WHAT WE CARRY|FOR YOU" data-tall="2.5">What we carry for you</h2>
         <p>Four services, with three parts to each. <span class="needs-js">Add any of them to your enquiry as you read.</span></p>
@@ -159,7 +161,7 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
 
     <article class="service service-accounting" id="accounting">
       <div class="service-pin">
-        <div class="service-slot" aria-hidden="true"><img src="./stills/accounting.webp" srcset="./stills/accounting-sm.webp 780w, ./stills/accounting.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
+        <div class="service-slot" aria-hidden="true"><img src="./stills/accounting.webp" srcset="./stills/accounting-sm.webp 780w, ./stills/accounting.webp 1200w" sizes="(min-width: 900px) 50vw, (min-resolution: 2.1dppx) 60vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
         <div class="service-text">
           <h3><span class="service-name">Accounting</span> <span class="stand" data-lines="BOOKS THAT|BALANCE" data-tall="2.1">Books that balance</span></h3>
           <p class="service-lede">We keep your records straight, plan your tax and examine your accounts. You see clearly where your business stands.</p>
@@ -175,7 +177,7 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
 
     <article class="service service-administration" id="administration">
       <div class="service-pin">
-        <div class="service-slot" aria-hidden="true"><img src="./stills/administration.webp" srcset="./stills/administration-sm.webp 780w, ./stills/administration.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
+        <div class="service-slot" aria-hidden="true"><img src="./stills/administration.webp" srcset="./stills/administration-sm.webp 780w, ./stills/administration.webp 1200w" sizes="(min-width: 900px) 50vw, (min-resolution: 2.1dppx) 60vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
         <div class="service-text">
           <h3><span class="service-name">Administration</span> <span class="stand" data-lines="EVERYTHING|IN ITS PLACE" data-tall="2.1">Everything in its place</span></h3>
           <p class="service-lede">We take on the office work that fills up your day. Your diary, your documents and your office run in good order.</p>
@@ -191,7 +193,7 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
 
     <article class="service service-people" id="human-resources">
       <div class="service-pin">
-        <div class="service-slot" aria-hidden="true"><img src="./stills/human-resources.webp" srcset="./stills/human-resources-sm.webp 780w, ./stills/human-resources.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
+        <div class="service-slot" aria-hidden="true"><img src="./stills/human-resources.webp" srcset="./stills/human-resources-sm.webp 780w, ./stills/human-resources.webp 1200w" sizes="(min-width: 900px) 50vw, (min-resolution: 2.1dppx) 60vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
         <div class="service-text">
           <h3><span class="service-name">Human resources</span> <span class="stand" data-lines="GOOD PEOPLE|WELL TRAINED" data-tall="2.1">Good people, well trained</span></h3>
           <p class="service-lede">We help you find the right people, manage them properly and build their skills.</p>
@@ -207,7 +209,7 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
 
     <article class="service service-marketing" id="marketing">
       <div class="service-pin">
-        <div class="service-slot" aria-hidden="true"><img src="./stills/marketing.webp" srcset="./stills/marketing-sm.webp 780w, ./stills/marketing.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
+        <div class="service-slot" aria-hidden="true"><img src="./stills/marketing.webp" srcset="./stills/marketing-sm.webp 780w, ./stills/marketing.webp 1200w" sizes="(min-width: 900px) 50vw, (min-resolution: 2.1dppx) 60vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
         <div class="service-text">
           <h3><span class="service-name">Marketing</span> <span class="stand" data-lines="A NAME|PEOPLE NOTICE" data-tall="2.1">A name people notice</span></h3>
           <p class="service-lede">We help you look professional and get noticed. Then we show you which parts of your marketing are working.</p>
@@ -270,13 +272,13 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
         <h3 class="stand" data-lines="MAHIKENG" data-high="0.34" data-high-max="0.44">Mahikeng</h3>
         <p class="office-province">North West</p>
         <address>2525 Montshiwa Shopping Complex<br>DP Kgotlheg Street, Montshiwa<br>Mahikeng, 2745</address>
-        <a class="link" href="https://www.google.com/maps/search/?api=1&amp;query=2525%20Montshiwa%20Shopping%20Complex%2C%20DP%20Kgotlheg%20Street%2C%20Montshiwa%2C%20Mahikeng%2C%202745" target="_blank" rel="noopener">Open the Mahikeng office in Google Maps</a>
+        <a class="link" href="https://www.google.com/maps/search/?api=1&amp;query=2525%20Montshiwa%20Shopping%20Complex%2C%20DP%20Kgotlheg%20Street%2C%20Montshiwa%2C%20Mahikeng%2C%202745" target="_blank" rel="noopener">Open the Mahikeng office in Google Maps<span class="sr">, opens in a new tab</span></a>
       </article>
       <article class="office" data-seesaw="offices">
         <h3 class="stand" data-lines="ROODEPOORT" data-high="0.34" data-high-max="0.44">Roodepoort</h3>
         <p class="office-province">Gauteng</p>
         <address>20 Valushia View, Rothschild Road<br>Groblerpark<br>Roodepoort, 1724</address>
-        <a class="link" href="https://www.google.com/maps/search/?api=1&amp;query=20%20Valushia%20View%2C%20Rothschild%20Road%2C%20Groblerpark%2C%20Roodepoort%2C%201724" target="_blank" rel="noopener">Open the Roodepoort office in Google Maps</a>
+        <a class="link" href="https://www.google.com/maps/search/?api=1&amp;query=20%20Valushia%20View%2C%20Rothschild%20Road%2C%20Groblerpark%2C%20Roodepoort%2C%201724" target="_blank" rel="noopener">Open the Roodepoort office in Google Maps<span class="sr">, opens in a new tab</span></a>
       </article>
     </div>
     <p class="offices-note">Planning a visit? Please phone us first.</p>
@@ -347,13 +349,14 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
         </p>
         <p class="help">Nothing is sent until you press send in your email app. This page does not keep what you type.</p>
         <div class="letter-after" role="status"></div>
+        <button type="button" class="text-button letter-address" hidden>Copy the email address</button>
       </div>
     </form>
   </section>
 </main>
 
 <footer class="foot">
-  <div class="foot-slot" aria-hidden="true"><img src="./stills/mark.webp" srcset="./stills/mark-sm.webp 780w, ./stills/mark.webp 1200w" sizes="100vw" width="1200" height="1000" alt="" loading="lazy"></div>
+  <div class="foot-slot" aria-hidden="true"><img src="./stills/mark.webp" srcset="./stills/mark-sm.webp 780w, ./stills/mark.webp 1200w" sizes="(min-width: 900px) 100vw, (min-resolution: 2.1dppx) 60vw, 100vw" width="1200" height="1000" alt="" loading="lazy"></div>
   <div class="foot-text">
     <p class="foot-tagline">Unlocking Opportunities, Driving Growth</p>
     <div class="foot-columns">
@@ -374,7 +377,7 @@ addEventListener('load', function () { setTimeout(function () { if (!window.eata
         <p><a href="https://www.facebook.com/EmpowerAccounTechs" target="_blank" rel="noopener" aria-label="EATAA on Facebook, opens in a new tab">Facebook</a><br><a href="https://www.instagram.com/empower_accountechs_and_admin/" target="_blank" rel="noopener" aria-label="EATAA on Instagram, opens in a new tab">Instagram</a></p>
       </div>
     </div>
-    <p class="foot-end"><a href="#top">Back to the top</a><span>Site by <a href="https://www.reyakopeleict.co.za/" target="_blank" rel="noopener">Reyakopele ICT</a></span><span>Go well.</span></p>
+    <p class="foot-end"><a href="#top">Back to the top</a><span>Site by <a href="https://www.reyakopeleict.co.za/" target="_blank" rel="noopener">Reyakopele ICT<span class="sr">, opens in a new tab</span></a></span><span>Go well.</span></p>
   </div>
 </footer>
 

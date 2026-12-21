@@ -26,12 +26,14 @@ export async function copyText(text) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    const area = Object.assign(document.createElement('textarea'), { value: text });
+    const before = document.activeElement;
+    const area = Object.assign(document.createElement('textarea'), { value: text, ariaHidden: 'true' });
     area.style.cssText = 'position:fixed;opacity:0';
     document.body.append(area);
     area.select();
     const ok = document.execCommand('copy');
     area.remove();
+    before?.focus({ preventScroll: true });
     return ok;
   }
 }
@@ -65,6 +67,8 @@ export function composer() {
   const subjectOut = form.querySelector('[data-subject]');
   const bodyOut = form.querySelector('[data-body]');
   const after = form.querySelector('.letter-after');
+  const address = form.querySelector('.letter-address');
+  const announce = document.querySelector('#announce');
   const summary = form.querySelector('.write-summary');
   const help = form.querySelector('#services-help');
   const limit = form.querySelector('#message-help');
@@ -84,12 +88,16 @@ export function composer() {
     };
   };
 
+  let wasFull = false;
   const render = () => {
     const { subject, body } = compose(read());
+    if (subjectOut.textContent !== subject || bodyOut.textContent !== body) answer(false); // what we said was about the old message
     write(subjectOut, subject);
     write(bodyOut, body);
     const full = elements.message.value.length >= elements.message.maxLength;
     write(limit, full ? 'That is all that fits here. You can add more in your email app.' : advice);
+    if (full && !wasFull) announce.textContent = limit.textContent;
+    wasFull = full;
   };
 
   const checks = {
@@ -131,10 +139,12 @@ export function composer() {
     for (const id of [...shown]) show(id, checks[id].problem(data));
   };
 
-  const answer = (...content) => {
+  // The button stays outside the live region, or pressing it would have the whole answer read out again.
+  function answer(withAddress, ...content) {
     after.replaceChildren(...content);
-    after.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-  };
+    address.hidden = !withAddress;
+    if (content.length) (withAddress ? address : after).scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
   const mail = () => node('a', { href: `mailto:${TO}`, textContent: TO });
   const call = () => node('a', { href: 'tel:+27723490320', textContent: '072 349 0320' });
   const strong = (text) => node('strong', { textContent: text });
@@ -151,13 +161,16 @@ export function composer() {
     if (!data) return;
     const { subject, body } = compose(data);
     location.href = `mailto:${TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
-    const copyAddress = node('button', { type: 'button', className: 'text-button', textContent: 'Copy the email address' });
-    copyAddress.addEventListener('click', async () => confirm(copyAddress, (await copyText(TO)) ? 'Email address copied' : TO));
     answer(
+      true,
       node('p', {}, strong('Check your email app'), 'Your message should be open there, ready to send. Read it through, then press send.'),
       node('p', {}, strong('Did nothing open?'), 'Copy the message and send it to ', mail(), ' from any email account, or call us on ', call(), '.'),
-      copyAddress,
     );
+  });
+  address.addEventListener('click', async () => {
+    const ok = await copyText(TO);
+    confirm(address, ok ? 'Email address copied' : TO);
+    announce.textContent = ok ? 'Email address copied.' : `We could not copy it for you. Our email address is ${TO}.`;
   });
 
   form.querySelector('[data-copy-letter]').addEventListener('click', async ({ currentTarget: button }) => {
@@ -166,7 +179,7 @@ export function composer() {
     const { subject, body } = compose(data);
     const ok = await copyText(body);
     if (ok) confirm(button, 'Message copied');
-    answer(ok
+    answer(false, ok
       ? node('p', {}, 'Message copied. Paste it into an email to ', mail(), `, with the subject \u201C${subject}\u201D.`)
       : node('p', {}, 'We could not copy it for you. Press and hold the message to select it, then copy.'));
   });

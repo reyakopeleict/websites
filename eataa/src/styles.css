@@ -150,10 +150,10 @@ address { font-style: normal; }
   transition: background-color 0.3s;
 }
 .bar.on-white { background: #e6ecff; }
-.bar-logo { margin-right: auto; padding: 8px 0; }
-.bar-logo img { width: 218px; }
+.bar-logo { margin-right: auto; padding: 6px 0; }
+.bar-logo img { width: 250px; }
 .bar-nav { display: flex; gap: clamp(14px, 1.9vw, 30px); margin-right: clamp(16px, 2vw, 32px); }
-.bar-nav a { padding: 12px 0; font-size: 1.02rem; font-weight: 540; text-decoration: none; }
+.bar-nav a { padding: 12px 0; font-size: 1.02rem; font-weight: 540; text-decoration: none; white-space: nowrap; }
 .bar-nav a:hover { text-decoration: underline; }
 .bar-call { --h: 48px; white-space: nowrap; }
 .bar-menu { display: none; }
@@ -163,8 +163,9 @@ address { font-style: normal; }
 /* Hero */
 .hero { --screen: max(100svh, var(--least)); --least: 520px; height: calc(var(--screen) + 115vh); background: var(--sky); }
 .hero-pin { position: sticky; top: 0; height: var(--screen); overflow: hidden; }
-.hero-svg, .hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero-canvas { pointer-events: none; opacity: 0; }
+/* the drawing passes in front of the words, and the names of the slabs lie on top of the drawing */
+.hero-svg, .hero-canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-canvas { opacity: 0; }
 .gl .hero-canvas { opacity: 1; }
 .gl .hero-svg { visibility: hidden; }
 .hero-canvas canvas { width: 100%; height: 100%; }
@@ -186,7 +187,7 @@ address { font-style: normal; }
 .hero-line-light { max-width: 22ch; font-size: clamp(2.1rem, min(3.8vw, 6vh), 3.7rem); line-height: 1.1; opacity: 0; }
 .is-light .hero-line { opacity: 0; }
 .is-light .hero-line-light { opacity: 1; transition-delay: 0.2s; }
-.hero-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(14px, 2.4vh, 26px); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(14px, 2.4vh, 26px); }
 .hero-copy .hero-where { display: none; }
 
 .hero-tagline {
@@ -204,6 +205,7 @@ address { font-style: normal; }
 
 .slab {
   position: absolute;
+  z-index: 2;
   top: 0;
   left: 0;
   display: flex;
@@ -227,6 +229,9 @@ address { font-style: normal; }
 .slab span { transition: opacity 0.12s; }
 .slab.is-away { cursor: pointer; }
 .slab.is-away span { opacity: 0; pointer-events: none; }
+.slab.is-covered span { opacity: 0; }
+@media (hover: hover) { .slab:not(.is-away):hover { background: rgb(255 255 255 / 0.12); } }
+.is-small .slab.is-away { pointer-events: none; } /* too thin to aim at; "Put them back" still works */
 .slab-name { font-size: calc(var(--slab, 90px) * 0.52); font-weight: 680; font-stretch: 116%; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
 .slab-parts { font-size: clamp(0.9rem, calc(var(--slab, 90px) * 0.24), 1.5rem); font-weight: 500; white-space: nowrap; }
 
@@ -242,6 +247,7 @@ address { font-style: normal; }
   font-weight: 560;
 }
 .hero-foot .hero-where { margin-left: auto; }
+.hero-write { display: none; }
 
 /* About */
 .about { padding: var(--step) var(--edge); background: var(--white); }
@@ -270,6 +276,7 @@ address { font-style: normal; }
 /* Services. By default they follow each other; `.pinned` turns them into one stage. */
 .services { position: relative; background: var(--white); }
 .services-track { display: none; }
+.services-white { position: absolute; top: 0; width: 1px; } /* tells the bars how far the white reaches */
 .service-slot { position: relative; }
 .service-slot img { width: 100%; height: 100%; object-fit: contain; }
 .service-slot canvas, .services-canvas canvas, .foot-slot canvas, .frozen { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -278,6 +285,7 @@ address { font-style: normal; }
 .services-intro { position: relative; display: grid; place-items: center; min-height: 100svh; padding: 0 var(--edge); overflow: hidden; }
 .services-intro .service-slot { position: absolute; inset: 0; aspect-ratio: auto; }
 .services-intro .service-slot img { object-fit: cover; }
+html:not(.pinned) .services-intro { padding-block: calc(var(--bar) + 32px) 56px; }
 html:not(.pinned) .services-intro .service-slot { -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
 .services-intro-text { position: relative; width: 100%; text-align: center; }
 .services-intro-text > * { max-width: 640px; margin-inline: auto; }
@@ -302,7 +310,7 @@ html:not(.pinned) .services-intro .service-slot { -webkit-mask-image: linear-gra
 .service dl { display: grid; gap: clamp(10px, 1.7vh, 18px); margin-top: clamp(14px, 2.6vh, 30px); }
 .service dt { font-weight: 700; line-height: 1.3; }
 .service dd { line-height: 1.42; }
-.service .add { margin-top: clamp(16px, 2.8vh, 32px); }
+.service .add { margin-top: clamp(16px, 2.8vh, 32px); text-wrap: balance; }
 .service-administration .add { background: var(--white); color: var(--ink); }
 .service-people .add { background: var(--ink); }
 .service .add.is-on { background: var(--orchid); color: var(--ink); }
@@ -344,6 +352,7 @@ html:not(.pinned) .services-intro .service-slot { -webkit-mask-image: linear-gra
 .pinned.tight .service-lede { margin-top: 14px; font-size: clamp(1.1rem, 1.35vw, 1.3rem); }
 .pinned.tight .service dl { row-gap: 10px; margin-top: 14px; }
 .pinned.tight .service .add { margin-top: 14px; }
+.pinned.rows .services-intro-text > .stand { max-width: min(640px, 74vh); }
 .pinned.rows .service-text { font-size: 1.0625rem; }
 .pinned.rows .service-text h3 { max-width: min(760px, 50vw); }
 .pinned.rows .service-text .service-lede { margin-top: 34px; }
@@ -468,8 +477,9 @@ html:not(.pinned) .lean {
 .letter-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .letter .button-light { background: var(--sky); }
 .letter-after:not(:empty) { margin-top: 18px; padding-top: 18px; border-top: 2px solid var(--sky); }
-.letter-after, .contact-copied { scroll-margin-bottom: 24px; }
+.letter-after, .letter-address, .contact-copied { scroll-margin-bottom: 24px; }
 .letter-after p + p { margin-top: 12px; }
+.letter-after a[href^='tel:'] { white-space: nowrap; }
 .letter-after strong { display: block; font-weight: 700; }
 
 /* Footer */
@@ -503,11 +513,11 @@ html:not(.js) .stand:not(:has(svg)) { font-size: clamp(2.4rem, 7vw, 6rem); lette
 html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size: clamp(2.2rem, 4vw, 4rem); }
 
 @media (max-width: 1500px) { .hero-reset:not([hidden]) + .hero-where { display: none; } }
-@media (max-width: 1040px) { .hero-foot .hero-where { display: none; } }
+@media (max-width: 1040px) { .hero-foot .hero-where { max-width: 20em; font-size: 1rem; line-height: 1.25; text-align: right; text-wrap: balance; } }
 
 @media (max-width: 1180px) and (min-width: 900px) {
-  .bar-nav { gap: clamp(12px, 1.5vw, 18px); }
-  .bar-logo img { width: 172px; }
+  .bar-nav { gap: clamp(10px, 1.45vw, 18px); }
+  .bar-logo img { width: clamp(160px, 16.5vw, 172px); }
   .lean-list { grid-template-columns: repeat(3, 1fr); }
 }
 
@@ -516,7 +526,7 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
   html { scroll-padding-bottom: calc(var(--thumb) + 24px); }
   body { font-size: 1.0625rem; padding-bottom: var(--thumb); }
   .bar { top: 8px; left: max(10px, var(--safe)); right: max(10px, var(--safe)); padding: 0 6px 0 14px; }
-  .bar-logo img { width: 174px; }
+  .bar-logo img { width: clamp(174px, 60vw, 240px); }
   .bar-call { display: none; }
   .bar-menu { display: block; min-width: 76px; height: 44px; border: 0; border-radius: 19px; background: var(--sky); font-weight: 620; }
   .bar-nav {
@@ -536,6 +546,7 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
     visibility: hidden;
   }
   .bar-nav.is-open { visibility: visible; }
+  .bar.is-open { background: var(--white); box-shadow: 0 0 0 200vmax rgb(217 225 255 / 0.95); } /* the page steps back while the menu is open */
   .bar-nav a { padding: 11px 0; font-size: 1.5rem; font-weight: 640; }
 
   .thumb {
@@ -572,14 +583,13 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
   .is-tight .slab-parts { display: none; }
   .hero-foot { bottom: var(--thumb); min-height: 44px; font-size: 1rem; line-height: 1.25; justify-content: space-between; }
   .hero-status { text-wrap: balance; }
-  .is-small .slab.is-away { pointer-events: none; }
   .hero-reset { flex: none; }
 
   .about-pair, .about-more, .team, .offices-pair { grid-template-columns: 1fr; }
   .about-pair { font-size: clamp(2rem, 9.4vw, 3.4rem); }
   .about-text { font-size: 1.1rem; }
 
-  .services-intro { min-height: 92svh; padding-block: calc(var(--bar) + 32px) 56px; }
+  .services-intro { min-height: 92svh; }
   .service-pin { grid-template-columns: 1fr; gap: 10px; padding: calc(var(--point) * 0.5) var(--edge) calc(var(--point) + 64px); }
   .service-pin .service-slot { order: 0; aspect-ratio: 1 / 0.94; margin: 0 calc(var(--edge) * -1); }
   .service-name { margin-bottom: 10px; font-size: 1.25rem; }
@@ -598,10 +608,10 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
   .letter { position: static; margin: 14px calc(var(--edge) * -0.4) 0; }
   .letter-body { min-height: 0; }
   .letter-actions .button { width: 100%; }
-  .letter-after, .contact-copied { scroll-margin-bottom: calc(var(--thumb) + 18px); }
+  .letter-after, .letter-address, .contact-copied { scroll-margin-bottom: calc(var(--thumb) + 18px); }
   .choice span { min-height: 50px; padding: 6px 18px; font-size: 1.05rem; }
   .foot-slot { height: 92vw; min-height: 0; }
-  .foot-columns { grid-template-columns: 1fr 1fr; }
+  .foot-columns { grid-template-columns: auto 1fr; }
   .foot-columns > :first-child { grid-column: 1 / -1; }
   .foot-end { flex-direction: column; }
 }
@@ -618,7 +628,7 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
 }
 
 /* Few pixels from top to bottom: phones on their side, short windows, pages zoomed far in */
-@media (max-height: 640px) and (max-width: 899px), (max-height: 600px) {
+@media (max-height: 740px) and (max-width: 899px), (max-height: 600px) {
   .hero-copy .hero-where { display: none; }
 }
 @media (max-height: 620px) and (min-width: 900px) {
@@ -640,6 +650,19 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
   .hero-foot { bottom: 2px; min-height: 40px; }
   .hero-reset { min-height: 40px; }
   .slab { flex-direction: row; align-items: center; justify-content: space-between; }
+  .services-intro-text > .stand { max-width: 400px; }
+  .services-intro-text p { margin-top: 18px; }
+  /* the pieces stay at the sides, clear of the sentence */
+  html:not(.pinned) .services-intro .service-slot {
+    -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent), linear-gradient(90deg, #000 12%, transparent 26%, transparent 74%, #000 88%);
+    mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent), linear-gradient(90deg, #000 12%, transparent 26%, transparent 74%, #000 88%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  html:not(.pinned) .lean { scroll-margin-top: calc(var(--point) * -1 - var(--step) * 0.6); } /* past the arrow, to the slab */
+}
+@media (max-height: 500px) and (min-width: 560px) {
+  .hero-write { display: inline-flex; align-items: center; margin-left: auto; white-space: nowrap; }
 }
 @media (max-height: 500px) and (max-width: 899px) {
   .bar-nav { grid-template-columns: 1fr 1fr; column-gap: 24px; }
@@ -653,6 +676,11 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
   .hero, .still .hero { height: auto; }
   .hero-pin { position: relative; }
 }
+/* Low and narrow, as when a page is zoomed to 400%: the upright arrangement, at the height it needs */
+@media (max-height: 500px) and (max-width: 559px) {
+  .hero, .still .hero { --least: 560px; height: auto; }
+  .hero-pin { position: relative; }
+}
 
 @media (forced-colors: active) {
   .hero { forced-color-adjust: none; color: var(--ink); }
@@ -663,7 +691,22 @@ html:not(.js) :is(.service, .office, .person) .stand:not(:has(svg)) { font-size:
   .choice span { min-height: 0; padding: 0; }
 }
 
+/* On paper: the words and the still page, nothing that moves or needs pressing */
 @media print {
-  .bar, .thumb, .hero-canvas { display: none; }
+  :is(.skip, .bar, .thumb, .service-slot, .foot-slot, .hero-canvas, .hero-svg, .hero-dock, .hero-foot, .hero-tagline, .hero-line-light, .hero-actions, .services-track, .add, .lean-slab, .write, .contact-tools) { display: none !important; }
   .hero, .hero-pin, .service, .services-intro { height: auto; min-height: 0; }
+  .hero-pin { position: static; padding: 32px var(--edge); }
+  .hero-copy { position: static; width: auto; }
+  .hero h1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 3rem; line-height: 1; margin-bottom: 0.4em; }
+  .hero-slabs { display: grid; gap: 6px; margin-top: 24px; }
+  .slab { position: static; width: auto !important; transform: none !important; background: var(--navy); }
+  .slab-orchid { background: var(--orchid); }
+  .slab span, .service-text, .services-intro-text { opacity: 1 !important; translate: none !important; }
+  .pinned .services-intro { height: auto; padding: 40px var(--edge); }
+  .pinned .services-intro-text { position: static; height: auto; }
+  .lean { margin-top: 0 !important; padding-top: var(--step) !important; clip-path: none !important; }
+  :is(.service, .service-pin, .pinned .service, .pinned .service-pin) { position: static; height: auto; min-height: 0; margin: 0; clip-path: none !important; translate: none !important; background: none; color: var(--ink); }
+  :is(.service-pin, .pinned .service-pin) { padding: 24px var(--edge); }
+  .pinned .service-text { width: auto; }
+  :is(.service, .person, .office, .lean-list > div) { break-inside: avoid; }
 }

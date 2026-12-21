@@ -46,22 +46,28 @@ export class Graphics {
     return true;
   }
 
-  // Lowers the resolution when frames arrive too slowly. Call it before drawing: a new size wipes the canvas,
-  // so `true` means the frame must be drawn again.
+  // Lowers the resolution when frames arrive too slowly. Call it just before `mount`, which applies the change.
   watch(dt) {
-    if (dt > 0.25) return false;
+    if (dt > 0.25) return;
     this.times.push(dt);
-    if (this.times.length < 45) return false;
+    if (this.times.length < 45) return;
     const typical = this.times.sort((a, b) => a - b)[30];
     this.times = [];
-    if (typical > 0.03 && this.density > 0.8) {
-      this.density = Math.max(0.8, Math.min(this.density, window.devicePixelRatio || 1) * 0.75);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.density));
-      this.renderer.setSize(this.width, this.height, false);
-      return true;
-    }
-    if (typical > 0.055) this.onslow?.();
-    return false;
+    const { lowered } = this;
+    this.lowered = null;
+    if (lowered && typical > lowered.typical * 0.85) {
+      // Fewer pixels made no difference, so something else sets the pace: a phone saving its battery, for example.
+      this.capped = true;
+      this.setDensity(lowered.density);
+    } else if (typical > 0.03 && this.density > 0.8 && !this.capped) {
+      this.lowered = { density: this.density, typical };
+      this.setDensity(Math.max(0.8, Math.min(this.density, window.devicePixelRatio || 1) * 0.75));
+    } else if (typical > 0.055) this.onslow?.();
+  }
+
+  setDensity(density) {
+    this.density = density;
+    this.width = 0; // the next `mount`, wherever it is, sizes the canvas and asks for a drawing
   }
 
   // Leaves a picture of the scene behind in `slot`, as it looks at `p`, while the live canvas is elsewhere.

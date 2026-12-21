@@ -6,12 +6,13 @@ import { standAll } from './type/stand.js';
 
 const root = document.documentElement;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const forced = new URLSearchParams(location.search).get('3d') === 'always'; // for reviewing on machines without a graphics card
+const asked = new URLSearchParams(location.search).get('3d'); // `?3d=always` and `?3d=never` are for reviewing
+const forced = asked === 'always';
 if (still) root.classList.add('still');
 
 function canDraw3d() {
   if (forced) return true;
-  if (still || navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory < 2)) return false;
+  if (asked === 'never' || still || navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory < 2)) return false;
   const probe = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
   probe?.getExtension('WEBGL_lose_context')?.loseContext();
   return !!probe;
@@ -27,7 +28,7 @@ function tick(now) {
   last = now;
   let busy = hero.frame(dt, graphics);
   if (graphics && !hero.visible) busy = services.frame(dt, graphics) || busy;
-  if (busy) frame = requestAnimationFrame(tick);
+  if (busy && !frame) frame = requestAnimationFrame(tick); // giving up on 3D may have asked for one already
 }
 
 // Frames are only drawn while something on screen is changing.
@@ -62,14 +63,10 @@ function without3d() {
   hero.detach();
   document.querySelectorAll('.has-canvas').forEach((host) => host.classList.remove('has-canvas'));
 
-  // The services take a different amount of room now, so keep the reader where they were.
-  const service = services.current;
-  const section = [...document.querySelectorAll('main > section, .foot')].find((s) => s.getBoundingClientRect().bottom > innerHeight / 2);
-  const before = section.getBoundingClientRect().top;
+  const was = whereabouts();
   services.pinnable = false;
   services.layout();
-  if (service >= 0) services.articles[service].scrollIntoView({ behavior: 'instant' });
-  else scrollBy({ top: section.getBoundingClientRect().top - before, behavior: 'instant' });
+  goBack(was);
   wake();
 }
 
@@ -85,7 +82,43 @@ if (with3d) {
     .catch(without3d);
 }
 
+// The services take a different amount of room when the screen is turned, resized or loses its 3D. These two keep
+// the reader where they were. The place is noted while scrolling: by the time a resize is reported it is too late.
+const blocks = [...document.querySelectorAll('.hero, .about, .services-intro, .lean, .team, .offices, .contact, .foot')];
+let place = null;
+let field = null; // the box being typed in, while it is on screen
+
+function whereabouts() {
+  const active = document.activeElement;
+  const box = active?.matches('input, textarea') && active.getBoundingClientRect();
+  field = box && box.bottom > 0 && box.top < innerHeight ? active : null;
+  if (scrollY < 10) return null;
+  const { current: service, pinned } = services;
+  if (service >= 0 && pinned) return { service, pinned, share: (scrollY - services.tops[service]) / innerHeight };
+  const block = service >= 0 ? services.articles[service] : blocks.find((b) => b.getBoundingClientRect().bottom > innerHeight / 2);
+  const { top, height } = block.getBoundingClientRect();
+  return { service, pinned, block, share: (innerHeight / 2 - top) / height };
+}
+
+function goBack(was) {
+  if (!was) return;
+  let top;
+  if (was.service >= 0 && was.pinned !== services.pinned) {
+    const article = services.articles[was.service];
+    top = services.pinned ? services.settled(was.service) : scrollY + article.getBoundingClientRect().top;
+  } else if (was.block) {
+    const box = was.block.getBoundingClientRect();
+    top = scrollY + box.top + was.share * box.height - innerHeight / 2;
+  } else top = services.tops[was.service] + was.share * innerHeight;
+  const writing = field;
+  if (Math.abs(top - scrollY) > 2) scrollTo({ top, behavior: 'instant' });
+  const box = writing?.getBoundingClientRect();
+  if (box && (box.top < 80 || box.bottom > innerHeight - 80)) writing.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+
+addEventListener('focusin', () => { place = whereabouts(); });
 addEventListener('scroll', () => {
+  place = whereabouts();
   hero.scroll();
   services.scroll();
   if (graphics) graphics.stage.stir();
@@ -105,8 +138,10 @@ if (matchMedia('(hover: hover)').matches) {
 // Phone browsers resize the window whenever their address bar slides away. Only a real change counts.
 let size = [innerWidth, innerHeight];
 function relayout() {
+  const was = place;
   hero.layout();
   services.layout();
+  goBack(was);
   hero.scroll();
   services.scroll();
   wake();
@@ -172,6 +207,7 @@ const menuButton = document.querySelector('.bar-menu');
 const menu = document.querySelector('.bar-nav');
 function setMenu(open) {
   menu.classList.toggle('is-open', open);
+  document.querySelector('.bar').classList.toggle('is-open', open);
   menuButton.setAttribute('aria-expanded', String(open));
   menuButton.textContent = open ? 'Close' : 'Menu';
 }
@@ -189,8 +225,8 @@ const bar = document.querySelector('.bar');
 bar.addEventListener('focusout', (e) => { if (e.relatedTarget && !bar.contains(e.relatedTarget)) setMenu(false); });
 
 // The bars at the top and bottom take on colour whenever the page behind them is white.
-const whites = [...document.querySelectorAll('.about, .services-intro, .lean, .foot')];
-for (const [element, rootMargin] of [[bar, '-46px 0px -100% 0px'], [document.querySelector('.thumb'), '-100% 0px -74px 0px']]) {
+const whites = [...document.querySelectorAll('.about, .services-white, .lean, .foot, .letter')];
+for (const [element, rootMargin] of [[bar, '-46px 0px -100% 0px'], [document.querySelector('.thumb'), '-85% 0px -74px 0px']]) {
   const white = new Set();
   const behind = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) white[isIntersecting ? 'add' : 'delete'](target);

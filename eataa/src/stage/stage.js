@@ -269,11 +269,13 @@ export class Stage {
       const a = A[n];
       const b = B[n];
       const seed = this.seeds[n];
-      // woven pieces wait inside the solid arms until those have covered them
-      const u = smooth(sealing ? clamp((t - 0.62) / 0.26, 0, 1) : clamp((t - seed.delay * 0.42) / 0.58, 0, 1));
+      // woven pieces go as the solid arm, growing from its corner, reaches them
+      const side = n < COUNT / 2 ? 1 : -1;
+      const reach = sealing ? Math.hypot(a.p.x - 1.35 * side, a.p.y + 0.486 * side) / 5 : 0;
+      const u = smooth(sealing ? clamp((t - 0.05 - 0.43 * reach) / 0.16, 0, 1) : clamp((t - seed.delay * 0.42) / 0.58, 0, 1));
       const arc = sealing ? 0 : Math.sin(u * Math.PI);
       P.lerpVectors(a.p, b.p, u);
-      P.z += arc * (1.2 + seed.lift * 3.2);
+      P.z += arc * (1.2 + seed.lift * 3.2) * (this.calm && i === 1 ? 0.1 : 1); // calm: words right above the towers
       Q.slerpQuaternions(a.q, b.q, u);
       if (arc > 0.001) Q.multiply(spin.setFromAxisAngle(axis, arc * seed.spin * 2.4));
       S.lerpVectors(a.s, b.s, u);

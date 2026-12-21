@@ -28,6 +28,7 @@ export class Hero {
     this.buttons = [...document.querySelectorAll('.slab')];
     this.wake = wake;
     this.still = still;
+    for (const button of this.buttons) button.disabled = false; // without this script they would do nothing
 
     let seen = false;
     try {
@@ -89,7 +90,7 @@ export class Hero {
     this.pin.classList.toggle('is-small', mark.size < 20); // docked arms too thin to aim at with a finger
     Object.assign(this.dock.style, { width: `${mark.size * 5.2}px`, height: `${mark.size * 5.2}px`, transform: `translate(${mark.x - mark.size * 2.6}px, ${mark.y - mark.size * 2.6}px)` });
     this.tagline.style.top = `${mark.y}px`;
-    if (upright) Object.assign(this.tagline.style, { left: `${mark.x + mark.size * 2.5}px`, right: 'auto', textAlign: 'left' });
+    if (upright) Object.assign(this.tagline.style, { left: `${mark.x + mark.size * (width < 350 ? 2.5 : 3)}px`, right: 'auto', textAlign: 'left' });
     else Object.assign(this.tagline.style, { left: 'auto', right: `${width - mark.x + mark.size * 2.7}px`, textAlign: 'right' });
     const travel = this.section.offsetHeight - height;
     this.travel = travel > 40 ? travel : Infinity; // nothing to scroll through, nothing to lift
@@ -132,7 +133,7 @@ export class Hero {
     const n = byHand.length;
     let text;
     if (n === 4) text = 'All four handed over.';
-    else if (n && phone.matches) text = `${n === 1 ? 'Added' : `${count[n]} added`} to your enquiry.`;
+    else if (n && (phone.matches || this.still)) text = `${n === 1 && !phone.matches ? upper(NAMES[byHand[0].id]) : count[n]} added to your enquiry.`;
     else if (n) text = this.handed();
     else if (this.model.away === 4) text = 'All four are ours to carry.';
     else if (this.model.away) text = 'These are the four things we do.';
@@ -154,16 +155,16 @@ export class Hero {
       let start = null;
       let dragged = false;
       button.addEventListener('pointerdown', (e) => {
-        if (e.button) return;
+        if (e.button || start) return; // one finger at a time
         dragged = false;
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        button.setPointerCapture(e.pointerId); // so that letting go outside the slab is noticed too
       });
       button.addEventListener('pointermove', (e) => {
         if (!start || start.id !== e.pointerId || this.still) return;
         const s = this.model.slabs[i];
         if (!dragged && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 7 && !s.hand && !s.scroll) {
           dragged = true;
-          button.setPointerCapture(e.pointerId);
           this.model.grab(i, start.x, start.y);
         }
         if (dragged) {
@@ -172,9 +173,10 @@ export class Hero {
         }
       });
       const end = (e) => {
-        if (dragged && start) {
+        if (!start || start.id !== e.pointerId) return;
+        if (dragged) {
           const s = this.model.slabs[i];
-          if (e.type === 'pointercancel') s.drag && Object.assign(s.drag, { dx: 0, dy: 0 });
+          if (e.type !== 'pointerup') s.drag && Object.assign(s.drag, { dx: 0, dy: 0 });
           if (this.model.release(i)) {
             chosen.set(s.id, true, 'hand');
             this.announce.textContent = this.handed();
@@ -186,6 +188,7 @@ export class Hero {
       };
       button.addEventListener('pointerup', end);
       button.addEventListener('pointercancel', end);
+      button.addEventListener('lostpointercapture', end);
       button.addEventListener('click', () => {
         if (dragged) {
           dragged = false;
@@ -226,7 +229,7 @@ export class Hero {
   frame(dt, graphics) {
     if (!this.visible) return false;
     const { model, eased, pointer } = this;
-    if (this.gl && graphics.watch(dt)) this.fresh = true; // may also give up on 3D, so `gl` is read again below
+    if (this.gl) graphics.watch(dt); // may give up on 3D, so `gl` is read again below
     const changed = model.moving; // read before the step, which may settle everything at once
     model.step(!this.gl && performance.now() < this.opensBy ? 0 : dt);
     const k = 1 - Math.exp(-dt * 5);
@@ -248,12 +251,16 @@ export class Hero {
 
   // Lays the real buttons over the drawn slabs.
   place() {
-    this.model.slabs.forEach((s, i) => {
+    const { slabs } = this.model;
+    const above = slabs.filter((s) => s.drag || s.back || (s.t > 0.02 && s.t < 0.9)); // held, or on the move
+    slabs.forEach((s, i) => {
       const button = this.buttons[i];
       button.style.width = `${s.w}px`;
       button.style.height = `${s.h}px`;
       button.style.transform = `translate(${s.x - s.w / 2}px, ${s.y - s.h / 2}px) rotate(${s.angle}rad)`;
       button.classList.toggle('is-away', s.t > 0.04);
+      // the names are words on top of the drawing, so a slab that passes over another has to hide its name
+      button.classList.toggle('is-covered', s.t < 0.04 && above.some((o) => o !== s && Math.abs(o.y - s.y) < (o.h + s.h) * 0.4));
     });
     this.pin.classList.toggle('is-light', this.model.complete);
   }

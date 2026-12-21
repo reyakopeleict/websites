@@ -343,8 +343,11 @@ export class HeroModel {
       const move = smooth(t) + Math.max(0, t - 1);
       const turn = smooth((t - 0.18) / 0.72) + Math.max(0, t - 1) * 1.4;
       const from = s.from || { dx: 0, dy: 0 };
-      const px = centre + (pull ? pull.dx : 0) + from.dx * (1 - clamp(t * 2));
-      const py = restY + (pull ? pull.dy : 0) + from.dy * (1 - clamp(t * 2)) - (i === 0 ? hop * 0.4 : 0);
+      // A pulled slab gives its height to the letters, which would push it away from the hand that holds it.
+      const given = s.rest * (slab + gap);
+      const thrown = s.from ? 1 - clamp(t * 2) : 0;
+      const px = centre + (pull ? pull.dx : 0) + from.dx * thrown;
+      const py = restY + (pull ? pull.dy + given : 0) + (from.dy + given) * thrown - (i === 0 ? hop * 0.4 : 0);
       const arc = Math.sin(clamp(t) * Math.PI);
       const shake = s.jolt * Math.sin(this.time * 46) * T * 0.05;
       s.x = lerp(px, this.g.mark.x + dock.x * T + shake, move);

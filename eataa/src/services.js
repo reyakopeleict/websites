@@ -33,6 +33,8 @@ export class Services {
   constructor({ pinnable, wake }) {
     this.section = document.querySelector('.services');
     this.host = document.querySelector('.services-canvas');
+    this.about = document.querySelector('.about');
+    this.white = document.querySelector('.services-white');
     this.intro = document.querySelector('.services-intro-text');
     this.grounds = [...document.querySelectorAll('.ground')];
     this.articles = [...document.querySelectorAll('.service')];
@@ -96,12 +98,14 @@ export class Services {
       root.classList.remove('pinned');
       this.arrange({ tall: 1 });
       this.pins.forEach((pin) => Object.assign(pin.style, { clipPath: '', translate: '' }));
-      [this.intro, ...this.texts].forEach((text) => { text.style.opacity = ''; });
+      [this.intro, ...this.texts].forEach((text) => Object.assign(text.style, { opacity: '', translate: '' }));
     }
     const base = this.section.offsetTop;
     this.start = base;
     this.end = base + this.section.offsetHeight;
     this.tops = this.articles.map((a) => base + a.offsetTop);
+    // how far down the page behind the bars is still white
+    this.white.style.height = `${this.tops[0] - base + (this.pinned ? this.vh * 0.25 : Math.min(this.vw / 2, 200))}px`;
     this.wipes = [-1, -1, -1, -1];
     this.shifts = [];
     this.boxes = null;
@@ -129,7 +133,7 @@ export class Services {
         rise(0, 13.2, 9.4, tower, 3.4),
         rise(1, 14.6, 10.6, w / 9.4, 3.9),
         people,
-        rise(3, 15.4, 11, w / 15.4, 5.3),
+        rise(3, 15.4, 11, w / 15.4, 5.8),
       ];
     }
     const right = { x: w * 0.45, y: h * 0.12, w: w * 0.55, h: h * 0.82 };
@@ -180,10 +184,13 @@ export class Services {
       const shift = scrollY <= top ? '0 85vh' : passed ? '0 -85vh' : '';
       if (this.shifts[i] !== shift) this.pins[i].style.translate = this.shifts[i] = shift;
     });
+    this.intro.style.translate = scrollY - this.tops[0] >= WIPE * this.vh ? '0 -85vh' : '';
     if (!this.visible) return;
     const arriving = clamp((this.start - scrollY) / this.vh);
     this.host.classList.toggle('is-arriving', arriving > 0);
     this.host.style.setProperty('--arriving', arriving.toFixed(3));
+    // On tall screens this part is already in view while the hero still has the canvas, so the scene fades in.
+    this.host.style.opacity = clamp((scrollY - this.about.offsetTop) / (this.vh * 0.2));
     this.passed = this.tops.map((top) => clamp((scrollY - top) / (WIPE * this.vh)));
     this.passed.forEach((t, i) => this.wipe(i, t));
     // The words leave before the edge reaches them and arrive once the scene has gathered.
@@ -196,7 +203,6 @@ export class Services {
 
   frame(dt, graphics) {
     const { stage } = graphics;
-    const lowered = graphics.watch(dt);
     let host = null;
     stage.full = !this.pinned;
     if (this.visible) {
@@ -204,6 +210,7 @@ export class Services {
         host = this.host;
         this.boxes ||= this.regions();
         stage.region = (n) => this.boxes[Math.min(n, 5)];
+        stage.calm = this.rows;
         const [a, b, c, d] = this.passed || [0, 0, 0, 0];
         const level = clamp((scrollY - this.tops[0] - WIPE * this.vh * 0.9) / (SETTLE * this.vh * 0.4));
         stage.targetP = a + level + b + c + d;
@@ -220,7 +227,8 @@ export class Services {
       }
     }
     if (!host) return false;
-    const moved = graphics.mount(host) || lowered;
+    graphics.watch(dt);
+    const moved = graphics.mount(host);
     if (moved) stage.stir();
     return stage.frame(dt) || moved;
   }
